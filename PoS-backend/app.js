@@ -31,6 +31,7 @@ app.get("/",(req,res,next) => {
 app.use("/api/user", require("./routes/userRoute"));
 app.use("/api/order", require("./routes/orderRoutes"));
 app.use("/api/table",  require("./routes/tableRoute"));
+app.use("/api/payment", require("./routes/paymentRoute"));
 
 //globalErrorHandler
 app.use(globalErrorHandler);
