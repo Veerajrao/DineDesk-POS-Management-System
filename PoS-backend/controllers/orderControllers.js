@@ -1,7 +1,6 @@
 const createHttpError = require("http-errors");
 const Order = require("../models/orderModel");
 const { default: mongoose } = require("mongoose");
-const Table = require("../models/tableModel");
 
 const addOrder = async (req, res, next) => {
   try {
@@ -36,98 +35,39 @@ const getOrderById = async (req, res, next) => {
   }
 };
 
-// const getOrders = async (req, res, next) => {
-//   try {
-//     const orders = await Order.find().populate("table");
-//     res.status(200).json({ data: orders });
-//   } catch (error) {
-//     next(error);
-//   }
-// };
 const getOrders = async (req, res, next) => {
   try {
-
     const orders = await Order.find().populate("table");
-
-    // console.log("TOTAL ORDERS:", orders.length);
-    // console.log(orders);
-
     res.status(200).json({ data: orders });
-
   } catch (error) {
     next(error);
   }
 };
 
-// const updateOrder = async (req, res, next) => {
-//   try {
-//     const { orderStatus } = req.body;
-//     const { id } = req.params;
-
-//     if (!mongoose.Types.ObjectId.isValid(id)) {
-//       const error = createHttpError(404, "Invalid id!");
-//       return next(error);
-//     }
-
-//     const order = await Order.findByIdAndUpdate(
-//       id,
-//       { orderStatus },
-//       { new: true }
-//     );
-//     if(orderStatus === "Paid") {
-//       console.log("inside paid");
-
-//       await Table.findByIdAndUpdate(
-//           order.table,
-//           { status: "Available" }
-//       );
-//     }
-
-//     if (!order) {
-//       const error = createHttpError(404, "Order not found!");
-//       return next(error);
-//     }
-
-//     res
-//       .status(200)
-//       .json({ success: true, message: "Order updated", data: order });
-//   } catch (error) {
-//     next(error);
-//   }
-// };
 const updateOrder = async (req, res, next) => {
   try {
     const { orderStatus } = req.body;
     const { id } = req.params;
 
-    const order = await Order.findById(id);
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      const error = createHttpError(404, "Invalid id!");
+      return next(error);
+    }
+
+    const order = await Order.findByIdAndUpdate(
+      id,
+      { orderStatus },
+      { new: true }
+    );
 
     if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: "Order not found",
-      });
+      const error = createHttpError(404, "Order not found!");
+      return next(error);
     }
 
-    order.orderStatus = orderStatus;
-
-    await order.save();
-
-    // If paid → make table available
-    if (orderStatus === "Paid") {
-      await Table.findByIdAndUpdate(
-        order.table,
-        { status: "Available" },
-        { new: true }
-      );
-    }
-
-    res.status(200).json({
-      success: true,
-      message: "Order updated",
-      data: order,
-    });
-
+    res
+      .status(200)
+      .json({ success: true, message: "Order updated", data: order });
   } catch (error) {
     next(error);
   }
