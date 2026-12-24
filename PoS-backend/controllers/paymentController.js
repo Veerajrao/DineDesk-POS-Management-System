@@ -1,6 +1,7 @@
 const Razorpay = require("razorpay");
 const config = require("../config/config");
 const crypto = require("crypto");
+const createHttpError = require("http-errors");
 const Payment = require("../models/paymentModel");
 
 const createOrder = async (req, res, next) => {
@@ -12,7 +13,7 @@ const createOrder = async (req, res, next) => {
   try {
     const { amount } = req.body;
     const options = {
-      amount: amount * 100, // Amount in paisa (1 INR = 100 paisa)
+      amount: Math.round(Number(amount) * 100), // Always an integer in paise
       currency: "INR",
       receipt: `receipt_${Date.now()}`,
     };
@@ -48,12 +49,12 @@ const verifyPayment = async (req, res, next) => {
 
 const webHookVerification = async (req, res, next) => {
   try {
-    const secret = config.razorpyWebhookSecret;
+    const secret = config.razorpayWebhookSecret;
     const signature = req.headers["x-razorpay-signature"];
 
     const body = JSON.stringify(req.body);
 
-    // 🛑 Verify the signature
+    // Verify the signature
     const expectedSignature = crypto
       .createHmac("sha256", secret)
       .update(body)
@@ -62,7 +63,7 @@ const webHookVerification = async (req, res, next) => {
     if (expectedSignature === signature) {
       console.log("✅ Webhook verified:", req.body);
 
-      // ✅ Process payment (e.g., update DB, send confirmation email)
+      // Process payment (e.g., update DB, send confirmation email)
       if (req.body.event === "payment.captured") {
         const payment = req.body.payload.payment.entity;
         console.log(`💰 Payment Captured: ${payment.amount / 100} INR`);
@@ -77,8 +78,8 @@ const webHookVerification = async (req, res, next) => {
           method: payment.method,
           email: payment.email,
           contact: payment.contact,
-          createdAt: new Date(payment.created_at * 1000) 
-        })
+          createdAt: new Date(payment.created_at * 1000),
+        });
 
         await newPayment.save();
       }
